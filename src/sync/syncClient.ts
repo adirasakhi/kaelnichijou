@@ -34,11 +34,12 @@ export interface SyncRunResult {
   status: SyncStatus;
   lastSyncAt: string | null;
   message: string | null;
+  diagnostic?: string | null;
 }
 
 export function isCloudSyncConfigured(): boolean {
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const url = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+  const key = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
   return Boolean(url && key);
 }
 
@@ -102,8 +103,8 @@ export async function syncNow(): Promise<SyncRunResult> {
     };
   }
 
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-  const supabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL ?? '').trim();
+  const supabaseKey = (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '').trim();
 
   if (!supabaseUrl || !supabaseKey) {
     return {
@@ -111,6 +112,7 @@ export async function syncNow(): Promise<SyncRunResult> {
       lastSyncAt: meta.last_sync_at,
       message:
         'Endpoint cloud sync belum dikonfigurasi di aplikasi ini. Data tetap tersimpan lokal dan bisa diekspor ke JSON.',
+      diagnostic: 'VITE_SUPABASE_URL atau VITE_SUPABASE_ANON_KEY belum diisi saat build.',
     };
   }
 
@@ -134,14 +136,19 @@ export async function syncNow(): Promise<SyncRunResult> {
       changes,
     };
 
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      apikey: supabaseKey,
+    };
+    // New Supabase publishable keys (sb_publishable_...) are not JWTs; only send Bearer for 3-part JWT anon keys
+    if (supabaseKey.split('.').length === 3) {
+      headers.Authorization = `Bearer ${supabaseKey}`;
+    }
+
     const endpoint = `${supabaseUrl.replace(/\/$/, '')}/functions/v1/sync`;
     const res = await fetch(endpoint, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseKey,
-        Authorization: `Bearer ${supabaseKey}`,
-      },
+      headers,
       body: JSON.stringify(payload),
     });
 
@@ -150,14 +157,28 @@ export async function syncNow(): Promise<SyncRunResult> {
         status: 'error',
         lastSyncAt: meta.last_sync_at,
         message: 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.',
+        diagnostic: 'HTTP 429 (Rate limit Edge Function).',
       };
     }
 
     if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      let hint = `HTTP ${res.status}`;
+      if (res.status === 401 || res.status === 403) {
+        hint = `HTTP ${res.status} — Pastikan VITE_SUPABASE_ANON_KEY benar dan Edge Function di-deploy dengan --no-verify-jwt (verify_jwt = false).`;
+      } else if (res.status === 404) {
+        hint = `HTTP 404 — Edge Function "sync" belum ter-deploy di Supabase atau VITE_SUPABASE_URL salah.`;
+      } else if (res.status >= 500) {
+        hint = `HTTP ${res.status} — Periksa apakah SQL di supabase/schema.sql sudah dijalankan di Supabase.`;
+      }
+      if (errText) {
+        hint += ` (${errText.slice(0, 140)})`;
+      }
       return {
         status: 'error',
         lastSyncAt: meta.last_sync_at,
         message: 'Sinkronisasi belum berhasil diselesaikan. Coba lagi beberapa saat lagi.',
+        diagnostic: hint,
       };
     }
 
@@ -200,12 +221,16 @@ export async function syncNow(): Promise<SyncRunResult> {
       status: 'synced',
       lastSyncAt: updatedMeta?.last_sync_at ?? new Date().toISOString(),
       message: null,
+      diagnostic: null,
     };
-  } catch {
+  } catch (err) {
     return {
       status: 'error',
       lastSyncAt: meta.last_sync_at,
       message: 'Tidak dapat terhubung ke layanan sync saat ini. Data lokal tetap aman.',
+      diagnostic: `Koneksi gagal ke /functions/v1/sync (${
+        err instanceof Error ? err.message : 'Network error'
+      }).`,
     };
   }
 }

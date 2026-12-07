@@ -95,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             status: res.status,
             lastSyncAt: res.lastSyncAt,
             message: res.message,
+            diagnostic: res.diagnostic ?? null,
           });
         }
       }
@@ -120,6 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           lastSyncAt: res.lastSyncAt,
           isSyncing: false,
           message: res.message,
+          diagnostic: res.diagnostic ?? null,
         });
       }
     };

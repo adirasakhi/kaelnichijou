@@ -89,11 +89,13 @@ interface AppStoreState {
   lastSyncAt: string | null;
   isSyncing: boolean;
   syncMessage: string | null;
+  syncDiagnostic: string | null;
   setSyncInfo: (info: {
     status: SyncStatus;
     lastSyncAt?: string | null;
     isSyncing?: boolean;
     message?: string | null;
+    diagnostic?: string | null;
   }) => void;
 
   // Quick-add / edit task modal with draft preservation on Esc
@@ -154,12 +156,15 @@ export const useAppStore = create<AppStoreState>((set, get) => ({
   lastSyncAt: null,
   isSyncing: false,
   syncMessage: null,
+  syncDiagnostic: null,
   setSyncInfo: (info) =>
     set((s) => ({
       syncStatus: info.status,
       lastSyncAt: info.lastSyncAt !== undefined ? info.lastSyncAt : s.lastSyncAt,
       isSyncing: info.isSyncing !== undefined ? info.isSyncing : s.isSyncing,
       syncMessage: info.message !== undefined ? info.message : s.syncMessage,
+      syncDiagnostic:
+        info.diagnostic !== undefined ? info.diagnostic : s.syncDiagnostic,
     })),
 
   taskModalOpen: false,

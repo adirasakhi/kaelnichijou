@@ -78,6 +78,7 @@ export function PengaturanPage() {
   const lastSyncAt = useAppStore((s) => s.lastSyncAt);
   const isSyncing = useAppStore((s) => s.isSyncing);
   const syncMessage = useAppStore((s) => s.syncMessage);
+  const syncDiagnostic = useAppStore((s) => s.syncDiagnostic);
   const setSyncInfo = useAppStore((s) => s.setSyncInfo);
   const deferredInstallPrompt = useAppStore((s) => s.deferredInstallPrompt);
   const setDeferredInstallPrompt = useAppStore((s) => s.setDeferredInstallPrompt);
@@ -182,6 +183,7 @@ export function PengaturanPage() {
       lastSyncAt: res.lastSyncAt,
       isSyncing: false,
       message: res.message,
+      diagnostic: res.diagnostic ?? null,
     });
     addToast({
       message:
@@ -193,13 +195,19 @@ export function PengaturanPage() {
   };
 
   const handleManualSync = async () => {
-    setSyncInfo({ status: syncStatus, isSyncing: true, message: null });
+    setSyncInfo({
+      status: syncStatus,
+      isSyncing: true,
+      message: null,
+      diagnostic: null,
+    });
     const res = await syncNow();
     setSyncInfo({
       status: res.status,
       lastSyncAt: res.lastSyncAt,
       isSyncing: false,
       message: res.message,
+      diagnostic: res.diagnostic ?? null,
     });
     if (res.status === 'synced') {
       addToast({ message: 'Sinkronisasi selesai.', tone: 'success' });
@@ -604,9 +612,17 @@ export function PengaturanPage() {
         )}
 
         {syncMessage && (
-          <p className="text-xs text-warning rounded-control border border-warning/30 bg-warning-soft px-3 py-2">
-            {syncMessage}
-          </p>
+          <div className="text-xs text-warning rounded-control border border-warning/30 bg-warning-soft px-3 py-2 space-y-1.5">
+            <p>{syncMessage}</p>
+            {syncDiagnostic && (
+              <details className="text-[11px] opacity-90">
+                <summary className="cursor-pointer font-medium select-none">
+                  Lihat detail diagnostik
+                </summary>
+                <p className="mt-1 font-mono break-words">{syncDiagnostic}</p>
+              </details>
+            )}
+          </div>
         )}
 
         {localMeta?.sync_enabled ? (
