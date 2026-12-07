@@ -1,0 +1,3 @@
+# Supabase CLI configuration for KaelNichijou
+[functions.sync]
+verify_jwt = false

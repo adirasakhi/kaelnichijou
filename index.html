@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090D14" id="meta-theme-color" />
+    <meta
+      name="description"
+      content="KaelNichijou — Rancang harimu. Jalani prosesnya. Pahami progresmu."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>KaelNichijou — Rancang harimu. Jalani prosesnya. Pahami progresmu.</title>
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('kael-theme') || 'dark';
+          var effective =
+            pref === 'system'
+              ? window.matchMedia &&
+                window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+              : pref;
+          if (effective === 'light') {
+            document.documentElement.setAttribute('data-theme', 'light');
+            var meta = document.getElementById('meta-theme-color');
+            if (meta) meta.setAttribute('content', '#F5F7FC');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
